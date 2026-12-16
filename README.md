@@ -1,5 +1,3 @@
-### `3d-furniture-ecommerce` (Geliştirme Aşamasında)
-```markdown
 # 🧊 3D Furniture E-Commerce Interface
 
 ![Durum](https://img.shields.io/badge/Durum-Geli%C5%9Ftirme%20A%C5%9Famas%C4%B1nda-yellow)
