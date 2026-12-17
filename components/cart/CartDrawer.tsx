@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useCartStore } from '@/store/useCartStore';
-import { X, Trash2, Plus, Minus, ShoppingBag } from 'lucide-react';
+import { X, Trash2, Plus, Minus, ShoppingBag, AlertCircle } from 'lucide-react';
 
 const VAT_RATE = 0.1;
 
@@ -15,7 +15,16 @@ function formatTL(amount: number): string {
 }
 
 export default function CartDrawer() {
-  const { items, isOpen, closeCart, removeItem, updateQuantity, getSubtotal } = useCartStore();
+  const {
+    items,
+    isOpen,
+    closeCart,
+    removeItem,
+    updateQuantity,
+    getSubtotal,
+    stockMessage,
+    clearStockMessage,
+  } = useCartStore();
 
   if (!isOpen) return null;
 
@@ -50,12 +59,32 @@ export default function CartDrawer() {
           </button>
         </div>
 
+        {/* Stok Uyarısı */}
+        {stockMessage && (
+          <div className="mx-5 mt-4 flex items-start justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+            <div className="flex items-start gap-2">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+              <span>{stockMessage}</span>
+            </div>
+            <button
+              type="button"
+              onClick={clearStockMessage}
+              className="shrink-0 text-amber-700 hover:text-amber-950"
+              aria-label="Uyarıyı kapat"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
         {/* Ürün Listesi */}
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center space-y-3 text-center text-[#6E685F]">
               <ShoppingBag className="h-12 w-12 text-[#D5CEC2]" />
-              <p className="text-sm font-medium text-[#1C1B19]">Sepetinizde henüz ürün bulunmuyor.</p>
+              <p className="text-sm font-medium text-[#1C1B19]">
+                Sepetinizde henüz ürün bulunmuyor.
+              </p>
               <Link
                 href="/products"
                 onClick={closeCart}
@@ -67,6 +96,9 @@ export default function CartDrawer() {
           ) : (
             items.map(({ product, quantity }) => {
               const activePrice = product.discount_price ?? product.price;
+              const maxStock = product.stock ?? 0;
+              const isAtMaxStock = maxStock > 0 && quantity >= maxStock;
+
               return (
                 <div
                   key={product.id}
@@ -90,7 +122,8 @@ export default function CartDrawer() {
                         {product.title}
                       </Link>
                       <p className="mt-1 text-xs font-bold text-[#8C6D46]">
-                        {formatTL(activePrice)} <span className="font-normal text-[#6E685F]">+ KDV</span>
+                        {formatTL(activePrice)}{' '}
+                        <span className="font-normal text-[#6E685F]">+ KDV</span>
                       </p>
                     </div>
 
@@ -107,7 +140,12 @@ export default function CartDrawer() {
                         <button
                           type="button"
                           onClick={() => updateQuantity(product.id, 1)}
-                          className="p-1.5 text-[#5C564E] hover:text-[#1C1B19]"
+                          className={`p-1.5 transition ${
+                            isAtMaxStock
+                              ? 'cursor-not-allowed text-[#C5BEB2]'
+                              : 'text-[#5C564E] hover:text-[#1C1B19]'
+                          }`}
+                          title={isAtMaxStock ? `Maksimum stok: ${maxStock}` : 'Adet Artır'}
                         >
                           <Plus className="h-3 w-3" />
                         </button>

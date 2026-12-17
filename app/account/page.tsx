@@ -4,7 +4,17 @@ import React, { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import { User, Phone, MapPin, Mail, CheckCircle2, AlertCircle, ArrowLeft, Shield } from 'lucide-react';
+import {
+  User,
+  Phone,
+  MapPin,
+  Mail,
+  CheckCircle2,
+  AlertCircle,
+  ArrowLeft,
+  Shield,
+  Package,
+} from 'lucide-react';
 
 function AccountContent() {
   const router = useRouter();
@@ -24,6 +34,8 @@ function AccountContent() {
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
+    setMessage(null);
+
     async function loadProfile() {
       setLoading(true);
       const {
@@ -63,13 +75,11 @@ function AccountContent() {
     e.preventDefault();
     if (!userId) return;
 
-    // Telefon numarası zorunlu
     if (!phone.trim()) {
       setMessage({ type: 'error', text: 'Lütfen geçerli bir telefon numarası girin.' });
       return;
     }
 
-    // Eğer ödeme (checkout) yönlendirmesiyle geldiyse adres de zorunlu
     if (redirectTarget === 'checkout' && !address.trim()) {
       setMessage({
         type: 'error',
@@ -81,15 +91,13 @@ function AccountContent() {
     setSaving(true);
     setMessage(null);
 
-    const { error } = await supabase
-      .from('profiles')
-      .upsert({
-        id: userId,
-        full_name: fullName.trim(),
-        phone: phone.trim(),
-        address: address.trim() || null,
-        updated_at: new Date().toISOString(),
-      });
+    const { error } = await supabase.from('profiles').upsert({
+      id: userId,
+      full_name: fullName.trim(),
+      phone: phone.trim(),
+      address: address.trim() || null,
+      updated_at: new Date().toISOString(),
+    });
 
     setSaving(false);
 
@@ -100,12 +108,14 @@ function AccountContent() {
 
     setMessage({ type: 'success', text: 'Hesap bilgileriniz başarıyla güncellendi.' });
 
-    // Ödeme ekranından adres tamamlamak için geldiyse geri yönlendir
-    if (redirectTarget === 'checkout') {
-      setTimeout(() => {
+    setTimeout(() => {
+      if (redirectTarget === 'checkout') {
         router.push('/checkout');
-      }, 900);
-    }
+      } else {
+        router.push('/');
+      }
+      router.refresh();
+    }, 900);
   };
 
   if (loading) {
@@ -121,15 +131,34 @@ function AccountContent() {
   return (
     <main className="min-h-screen bg-[#FAF8F5] py-10 text-[#1C1B19]">
       <div className="mx-auto max-w-2xl px-6">
-        <Link
-          href="/"
-          className="mb-6 inline-flex items-center gap-2 text-xs font-medium text-[#6E685F] transition hover:text-[#1C1B19]"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>Ana Sayfaya Dön</span>
-        </Link>
+        <div className="mb-6 flex items-center justify-between">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-xs font-medium text-[#6E685F] transition hover:text-[#1C1B19]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Ana Sayfaya Dön</span>
+          </Link>
 
-        {/* Hoş Geldin / Eksik Bilgi Uyarı Banner'ı */}
+          <Link
+            href="/orders"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD8CE] bg-white px-4 py-1.5 text-xs font-medium text-[#1C1B19] transition hover:border-[#8C6D46] hover:text-[#8C6D46]"
+          >
+            <Package className="h-3.5 w-3.5 text-[#8C6D46]" />
+            <span>Siparişlerim</span>
+          </Link>
+
+          {role === 'admin' && (
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#1C1B19] px-4 py-1.5 text-xs font-medium text-[#FAF8F5] transition hover:bg-[#8C6D46]"
+          >
+          <Shield className="h-3.5 w-3.5 text-[#D8B98A]" />
+          <span>Yönetim Paneli</span>
+        </Link>
+)}
+        </div>
+
         {(isWelcome || !phone) && (
           <div className="mb-6 rounded-2xl border border-[#8C6D46]/40 bg-white p-4 shadow-2xs">
             <p className="text-xs font-semibold text-[#8C6D46]">
@@ -153,7 +182,9 @@ function AccountContent() {
               <span className="text-[11px] font-semibold tracking-[0.2em] text-[#8C6D46] uppercase">
                 HESAP AYARLARI
               </span>
-              <h1 className="mt-1 text-2xl font-semibold text-[#1C1B19]">Profil & Teslimat Bilgileri</h1>
+              <h1 className="mt-1 text-2xl font-semibold text-[#1C1B19]">
+                Profil & Teslimat Bilgileri
+              </h1>
             </div>
 
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F2ED] px-3 py-1 text-[11px] font-medium text-[#5C564E]">
@@ -180,7 +211,6 @@ function AccountContent() {
           )}
 
           <form onSubmit={handleSave} className="mt-6 space-y-5">
-            {/* Ad Soyad */}
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[#2E2B26]">
                 Ad Soyad <span className="text-red-500">*</span>
@@ -198,7 +228,6 @@ function AccountContent() {
               </div>
             </div>
 
-            {/* E-Posta (Salt Okunur) */}
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[#2E2B26]">
                 E-Posta Adresi
@@ -214,7 +243,6 @@ function AccountContent() {
               </div>
             </div>
 
-            {/* Telefon Numarası (Zorunlu) */}
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[#2E2B26]">
                 Telefon Numarası <span className="text-red-500">*</span>
@@ -232,7 +260,6 @@ function AccountContent() {
               </div>
             </div>
 
-            {/* Teslimat Adresi (Şimdilik İsteğe Bağlı, Siparişte Zorunlu) */}
             <div>
               <div className="mb-1.5 flex items-center justify-between">
                 <label className="text-xs font-medium text-[#2E2B26]">

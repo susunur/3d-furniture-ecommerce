@@ -5,6 +5,7 @@ export interface Product {
   description: string | null;
   price: number;
   discount_price?: number | null;
+  stock?: number | null;
   glb_model_url: string | null;
   image_url?: string | null;
   is_deal?: boolean;

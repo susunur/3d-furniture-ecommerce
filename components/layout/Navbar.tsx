@@ -77,7 +77,7 @@ export function Navbar() {
 );
 const [userDisplayName, setUserDisplayName] = useState<string | null>(null);
 
-  const { getTotalItems, openCart } = useCartStore();
+  const { getTotalItems, openCart, syncWithSupabase } = useCartStore();
   const totalItems = getTotalItems();
 
   useEffect(() => {
@@ -89,10 +89,16 @@ const [userDisplayName, setUserDisplayName] = useState<string | null>(null);
     // Oturum kontrolü
     supabase.auth.getUser().then(({ data }) => {
       setUserDisplayName(extractDisplayName(data.user));
+      if (data.user) {
+        syncWithSupabase();
+      }
     });
 
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUserDisplayName(extractDisplayName(session?.user ?? null));
+      if (session?.user) {
+        syncWithSupabase();
+      }
     });
 
     const handleScroll = () => {
