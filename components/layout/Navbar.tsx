@@ -37,7 +37,6 @@ const MEGA_MENU_COLUMNS = [
       { label: 'Yatak Odası', slug: 'yatak-odasi', icon: BedDouble },
       { label: 'Yemek Odası', slug: 'yemek-odasi', icon: Utensils },
       { label: 'Genç Odası', slug: 'genc-odasi', icon: Baby },
-      { label: 'Mutfak Masa ve Sandalye', slug: 'mutfak-masa-ve-sandalye', icon: Utensils },
     ],
   },
   {
@@ -181,7 +180,7 @@ const [userDisplayName, setUserDisplayName] = useState<string | null>(null);
               </div>
 
               <Link
-                href="/products"
+                href="/collections"
                 onMouseEnter={() => setProductsMenuOpen(false)}
                 className="transition-colors hover:text-[#8C6D46]"
               >
@@ -189,7 +188,7 @@ const [userDisplayName, setUserDisplayName] = useState<string | null>(null);
               </Link>
 
               <Link
-                href="/contact"
+                href="/stores"
                 onMouseEnter={() => setProductsMenuOpen(false)}
                 className="transition-colors hover:text-[#8C6D46]"
               >
@@ -205,7 +204,7 @@ const [userDisplayName, setUserDisplayName] = useState<string | null>(null);
               </Link>
 
               <Link
-                href="/products?filter=deals"
+                href="/deals"
                 onMouseEnter={() => setProductsMenuOpen(false)}
                 className="font-bold italic text-[#8C6D46] transition-colors hover:text-[#1C1B19]"
               >
@@ -387,14 +386,14 @@ const [userDisplayName, setUserDisplayName] = useState<string | null>(null);
               </div>
 
               <Link
-                href="/products"
+                href="/collections"
                 onClick={() => setMobileMenuOpen(false)}
                 className="block border-t border-[#ECE6DD] py-2.5"
               >
                 KOLEKSİYON
               </Link>
               <Link
-                href="/contact"
+                href="/stores"
                 onClick={() => setMobileMenuOpen(false)}
                 className="block border-t border-[#ECE6DD] py-2.5"
               >
@@ -408,7 +407,7 @@ const [userDisplayName, setUserDisplayName] = useState<string | null>(null);
                 HAKKIMIZDA
               </Link>
               <Link
-                href="/products?filter=deals"
+                href="/deals"
                 onClick={() => setMobileMenuOpen(false)}
                 className="block border-t border-[#ECE6DD] py-2.5 italic text-[#8C6D46]"
               >

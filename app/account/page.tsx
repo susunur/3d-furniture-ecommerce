@@ -34,10 +34,7 @@ function AccountContent() {
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
-    setMessage(null);
-
     async function loadProfile() {
-      setLoading(true);
       const {
         data: { user },
       } = await supabase.auth.getUser();
@@ -149,14 +146,14 @@ function AccountContent() {
           </Link>
 
           {role === 'admin' && (
-          <Link
-            href="/admin"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#1C1B19] px-4 py-1.5 text-xs font-medium text-[#FAF8F5] transition hover:bg-[#8C6D46]"
-          >
-          <Shield className="h-3.5 w-3.5 text-[#D8B98A]" />
-          <span>Yönetim Paneli</span>
-        </Link>
-)}
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#1C1B19] px-4 py-1.5 text-xs font-medium text-[#FAF8F5] transition hover:bg-[#8C6D46]"
+            >
+              <Shield className="h-3.5 w-3.5 text-[#D8B98A]" />
+              <span>Yönetim Paneli</span>
+            </Link>
+          )}
         </div>
 
         {(isWelcome || !phone) && (

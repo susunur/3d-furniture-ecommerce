@@ -14,6 +14,8 @@ import {
   ShieldCheck,
   AlertCircle,
   Package,
+  CreditCard,
+  Lock,
 } from 'lucide-react';
 
 interface ProfileData {
@@ -32,6 +34,13 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [orderCompleteId, setOrderCompleteId] = useState<string | null>(null);
+
+  // Kart Bilgileri State'leri
+  const [cardName, setCardName] = useState('');
+  const [cardNumber, setCardNumber] = useState('');
+  const [expiry, setExpiry] = useState('');
+  const [cvv, setCvv] = useState('');
+  const [paidCardLast4, setPaidCardLast4] = useState('');
 
   const subtotal = getSubtotal();
   const vatAmount = subtotal * 0.1;
@@ -65,8 +74,11 @@ export default function CheckoutPage() {
         return;
       }
 
+      const fullName =
+        profileData.full_name || user.user_metadata?.full_name || 'Müşteri';
+
       setProfile({
-        full_name: profileData.full_name || user.user_metadata?.full_name || 'Müşteri',
+        full_name: fullName,
         phone: profileData.phone,
         address: profileData.address,
       });
@@ -77,14 +89,55 @@ export default function CheckoutPage() {
     checkUserAndProfile();
   }, [router]);
 
+  // Kart numarasını 4'lü gruplar halinde formatla (0000 0000 0000 0000)
+  const handleCardNumberChange = (value: string) => {
+    const digits = value.replace(/\D/g, '').slice(0, 16);
+    const formatted = digits.replace(/(.{4})/g, '$1 ').trim();
+    setCardNumber(formatted);
+  };
+
+  // Son kullanma tarihini AA/YY formatla
+  const handleExpiryChange = (value: string) => {
+    const digits = value.replace(/\D/g, '').slice(0, 4);
+    if (digits.length >= 3) {
+      setExpiry(`${digits.slice(0, 2)}/${digits.slice(2)}`);
+    } else {
+      setExpiry(digits);
+    }
+  };
+
+  // CVV sadece rakam (max 3 hane)
+  const handleCvvChange = (value: string) => {
+    setCvv(value.replace(/\D/g, '').slice(0, 3));
+  };
+
   const handlePlaceOrder = async () => {
     if (!userId || !profile || items.length === 0) return;
+
+    // Kart bilgileri doğrulaması
+    const rawCardDigits = cardNumber.replace(/\s/g, '');
+    if (!cardName.trim()) {
+      setError('Lütfen kart üzerindeki ad ve soyadı girin.');
+      return;
+    }
+    if (rawCardDigits.length < 16) {
+      setError('Lütfen 16 haneli kart numarasını eksiksiz girin.');
+      return;
+    }
+    if (expiry.length < 5) {
+      setError('Lütfen son kullanma tarihini AA/YY formatında girin.');
+      return;
+    }
+    if (cvv.length < 3) {
+      setError('Lütfen 3 haneli CVV güvenlik kodunu girin.');
+      return;
+    }
 
     setSubmitting(true);
     setError(null);
 
     try {
-      // 1. orders tablosuna siparişi ekle
+      // 1. orders tablosuna siparişi ekle (kart bilgisi güvenlik gereği kaydedilmez)
       const { data: orderData, error: orderError } = await supabase
         .from('orders')
         .insert({
@@ -127,11 +180,14 @@ export default function CheckoutPage() {
           .eq('id', item.product.id);
       }
 
+      setPaidCardLast4(rawCardDigits.slice(-4));
+
       // 4. Sepeti (hem Zustand hem Supabase cart_items) temizle
       await clearCart();
       setOrderCompleteId(orderData.id);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Beklenmeyen bir hata oluştu.';
+      const msg =
+        err instanceof Error ? err.message : 'Beklenmeyen bir hata oluştu.';
       setError(msg);
     } finally {
       setSubmitting(false);
@@ -159,13 +215,24 @@ export default function CheckoutPage() {
             </div>
             <h1 className="mt-5 text-2xl font-semibold">Siparişiniz Alındı!</h1>
             <p className="mt-2 text-xs leading-relaxed text-[#5C564E]">
-              Teşekkür ederiz <strong>{profile?.full_name}</strong>. Siparişiniz başarıyla oluşturuldu ve hazırlık aşamasına alındı.
+              Teşekkür ederiz <strong>{profile?.full_name}</strong>. Ödemeniz
+              onaylandı ve siparişiniz hazırlık aşamasına alındı.
             </p>
-            <div className="mt-5 rounded-xl bg-[#FAF8F5] px-4 py-3 text-xs text-[#6E685F]">
-              Sipariş Kodu:{' '}
-              <span className="font-mono font-semibold text-[#1C1B19]">
-                {orderCompleteId.slice(0, 8).toUpperCase()}
-              </span>
+            <div className="mt-5 space-y-1.5 rounded-xl bg-[#FAF8F5] px-4 py-3 text-xs text-[#6E685F]">
+              <p>
+                Sipariş Kodu:{' '}
+                <span className="font-mono font-semibold text-[#1C1B19]">
+                  {orderCompleteId.slice(0, 8).toUpperCase()}
+                </span>
+              </p>
+              {paidCardLast4 && (
+                <p>
+                  Ödeme Yöntemi:{' '}
+                  <span className="font-mono font-semibold text-[#1C1B19]">
+                    •••• •••• •••• {paidCardLast4}
+                  </span>
+                </p>
+              )}
             </div>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
               <Link
@@ -232,11 +299,12 @@ export default function CheckoutPage() {
         )}
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Sol: Teslimat Bilgileri */}
+          {/* Sol: Teslimat, Kart Bilgileri ve Ürünler */}
           <div className="space-y-6 lg:col-span-7">
+            {/* Teslimat Bilgileri */}
             <div className="rounded-3xl border border-[#E8E2D9] bg-white p-6 sm:p-8">
               <div className="flex items-center justify-between border-b border-[#EFEAE2] pb-4">
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-[#1C1B19]">
+                <h2 className="text-sm font-semibold tracking-wider text-[#1C1B19] uppercase">
                   Teslimat Bilgileri
                 </h2>
                 <Link
@@ -248,7 +316,9 @@ export default function CheckoutPage() {
               </div>
 
               <div className="mt-5 space-y-4 text-xs text-[#4A453E]">
-                <p className="text-sm font-semibold text-[#1C1B19]">{profile?.full_name}</p>
+                <p className="text-sm font-semibold text-[#1C1B19]">
+                  {profile?.full_name}
+                </p>
                 <div className="flex items-center gap-2.5">
                   <Phone className="h-4 w-4 text-[#8C6D46]" />
                   <span>{profile?.phone}</span>
@@ -260,15 +330,131 @@ export default function CheckoutPage() {
               </div>
             </div>
 
+            {/* Ödeme / Kart Bilgileri */}
             <div className="rounded-3xl border border-[#E8E2D9] bg-white p-6 sm:p-8">
-              <h2 className="border-b border-[#EFEAE2] pb-4 text-sm font-semibold uppercase tracking-wider text-[#1C1B19]">
+              <div className="flex items-center justify-between border-b border-[#EFEAE2] pb-4">
+                <h2 className="flex items-center gap-2 text-sm font-semibold tracking-wider text-[#1C1B19] uppercase">
+                  <CreditCard className="h-4 w-4 text-[#8C6D46]" />
+                  <span>Kart Bilgileri</span>
+                </h2>
+                <span className="inline-flex items-center gap-1 text-[11px] text-[#8C857B]">
+                  <Lock className="h-3 w-3 text-[#8C6D46]" />
+                  SSL Korumalı
+                </span>
+              </div>
+
+              {/* Canlı Kart Önizleme */}
+              <div className="mt-5 overflow-hidden rounded-2xl bg-gradient-to-br from-[#1C1B19] via-[#2C2824] to-[#8C6D46] p-5 text-white shadow-md">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold tracking-[0.2em] text-white/80 uppercase">
+                    Arvenhome
+                  </span>
+                  <CreditCard className="h-5 w-5 text-white/80" />
+                </div>
+
+                <div className="mt-6 font-mono text-base tracking-widest sm:text-lg">
+                  {cardNumber || '•••• •••• •••• ••••'}
+                </div>
+
+                <div className="mt-6 flex items-end justify-between text-[11px]">
+                  <div>
+                    <p className="text-[9px] tracking-wider text-white/60 uppercase">
+                      Kart Sahibi
+                    </p>
+                    <p className="mt-0.5 font-semibold tracking-wide uppercase">
+                      {cardName || 'AD SOYAD'}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[9px] tracking-wider text-white/60 uppercase">
+                      SKT
+                    </p>
+                    <p className="mt-0.5 font-mono font-semibold">
+                      {expiry || 'AA/YY'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Kart Form Alanları */}
+              <div className="mt-5 space-y-4">
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-[#4A453E]">
+                    Kart Üzerindeki İsim
+                  </label>
+                  <input
+                    type="text"
+                    value={cardName}
+                    onChange={(e) => setCardName(e.target.value)}
+                    placeholder="Örn: Şeyma Nur Esen"
+                    className="w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-4 py-2.5 text-xs text-[#1C1B19] outline-none transition focus:border-[#8C6D46] focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-[#4A453E]">
+                    Kart Numarası
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={cardNumber}
+                    onChange={(e) => handleCardNumberChange(e.target.value)}
+                    placeholder="0000 0000 0000 0000"
+                    className="w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-4 py-2.5 font-mono text-xs text-[#1C1B19] outline-none transition focus:border-[#8C6D46] focus:bg-white"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-[#4A453E]">
+                      Son Kullanma Tarihi
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={expiry}
+                      onChange={(e) => handleExpiryChange(e.target.value)}
+                      placeholder="AA/YY"
+                      className="w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-4 py-2.5 font-mono text-xs text-[#1C1B19] outline-none transition focus:border-[#8C6D46] focus:bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-[#4A453E]">
+                      CVV
+                    </label>
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      value={cvv}
+                      onChange={(e) => handleCvvChange(e.target.value)}
+                      placeholder="•••"
+                      className="w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-4 py-2.5 font-mono text-xs text-[#1C1B19] outline-none transition focus:border-[#8C6D46] focus:bg-white"
+                    />
+                  </div>
+                </div>
+
+                <p className="text-[11px] text-[#8C857B]">
+                  * Bu proje sunum amaçlıdır; kart bilgileriniz veritabanında saklanmaz.
+                </p>
+              </div>
+            </div>
+
+            {/* Sepetteki Ürünler */}
+            <div className="rounded-3xl border border-[#E8E2D9] bg-white p-6 sm:p-8">
+              <h2 className="border-b border-[#EFEAE2] pb-4 text-sm font-semibold tracking-wider text-[#1C1B19] uppercase">
                 Sepetteki Ürünler ({items.length})
               </h2>
               <ul className="mt-4 divide-y divide-[#F0EBE3]">
                 {items.map((item) => {
-                  const activePrice = item.product.discount_price ?? item.product.price;
+                  const activePrice =
+                    item.product.discount_price ?? item.product.price;
                   return (
-                    <li key={item.product.id} className="flex items-center gap-4 py-4">
+                    <li
+                      key={item.product.id}
+                      className="flex items-center gap-4 py-4"
+                    >
                       <img
                         src={item.product.image_url || '/placeholder.png'}
                         alt={item.product.title}
@@ -295,7 +481,7 @@ export default function CheckoutPage() {
           {/* Sağ: Özet ve Onay Butonu */}
           <div className="lg:col-span-5">
             <div className="sticky top-24 rounded-3xl border border-[#E8E2D9] bg-white p-6 sm:p-8">
-              <h2 className="border-b border-[#EFEAE2] pb-4 text-sm font-semibold uppercase tracking-wider text-[#1C1B19]">
+              <h2 className="border-b border-[#EFEAE2] pb-4 text-sm font-semibold tracking-wider text-[#1C1B19] uppercase">
                 Sipariş Özeti
               </h2>
 
@@ -336,9 +522,12 @@ export default function CheckoutPage() {
                 type="button"
                 onClick={handlePlaceOrder}
                 disabled={submitting}
-                className="mt-6 h-12 w-full rounded-full bg-[#1C1B19] text-xs font-bold tracking-[0.14em] text-[#FAF8F5] uppercase transition hover:bg-[#8C6D46] disabled:opacity-50"
+                className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1C1B19] text-xs font-bold tracking-[0.14em] text-[#FAF8F5] uppercase transition hover:bg-[#8C6D46] disabled:opacity-50"
               >
-                {submitting ? 'SİPARİŞ OLUŞTURULUYOR...' : 'SİPARİŞİ TAMAMLA'}
+                <Lock className="h-3.5 w-3.5" />
+                <span>
+                  {submitting ? 'SİPARİŞ OLUŞTURULUYOR...' : 'ÖDE VE SİPARİŞİ TAMAMLA'}
+                </span>
               </button>
 
               <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-[#8C857B]">

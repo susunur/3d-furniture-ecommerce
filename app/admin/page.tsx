@@ -115,11 +115,6 @@ export default function AdminPage() {
   const [productToDelete, setProductToDelete] = useState<AdminProduct | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  // Sekme değiştiğinde mesajı temizle
-  useEffect(() => {
-    setMessage(null);
-  }, [activeTab]);
-
   // Mesajı 3 saniye sonra otomatik kapat
   useEffect(() => {
     if (!message) return;
@@ -128,38 +123,6 @@ export default function AdminPage() {
     }, 3000);
     return () => clearTimeout(timer);
   }, [message]);
-
-  useEffect(() => {
-    setMessage(null);
-
-    async function initAdmin() {
-      setLoading(true);
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        router.replace('/login');
-        return;
-      }
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
-        .single();
-
-      if (profile?.role !== 'admin') {
-        router.replace('/');
-        return;
-      }
-
-      await Promise.all([fetchOrders(), fetchProducts(), fetchCategories()]);
-      setLoading(false);
-    }
-
-    initAdmin();
-  }, [router]);
 
   async function fetchOrders() {
     const { data, error } = await supabase
@@ -208,6 +171,37 @@ export default function AdminPage() {
       setCategories(data as CategoryOption[]);
     }
   }
+
+  useEffect(() => {
+    async function initAdmin() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        router.replace('/login');
+        return;
+      }
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single();
+
+      if (profile?.role !== 'admin') {
+        router.replace('/');
+        return;
+      }
+
+      await Promise.all([fetchOrders(), fetchProducts(), fetchCategories()]);
+      setLoading(false);
+    }
+
+    initAdmin();
+  }, [router]);
+
+  
 
   async function handleStatusChange(orderId: string, newStatus: string) {
     setMessage(null);
@@ -413,7 +407,10 @@ export default function AdminPage() {
           <div className="flex gap-2 rounded-full border border-[#E8E2D9] bg-white p-1">
             <button
               type="button"
-              onClick={() => setActiveTab('orders')}
+              onClick={() => {
+                setActiveTab('orders');
+                setMessage(null);
+              }}
               className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
                 activeTab === 'orders'
                   ? 'bg-[#1C1B19] text-[#FAF8F5]'
@@ -425,7 +422,10 @@ export default function AdminPage() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('products')}
+              onClick={() => {
+                setActiveTab('products');
+                setMessage(null);
+              }}
               className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
                 activeTab === 'products'
                   ? 'bg-[#1C1B19] text-[#FAF8F5]'
