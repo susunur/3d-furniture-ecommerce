@@ -176,10 +176,8 @@ export const useCartStore = create<CartState>()(
           return;
         }
 
-        const localItems = get().items;
-        const mergedMap = new Map<string, CartItem>();
+        const syncedItems: CartItem[] = [];
 
-        // Önce veritabanındaki ürünleri haritaya al
         if (dbItems) {
           for (const row of dbItems as unknown as Array<{
             product_id: string;
@@ -187,46 +185,21 @@ export const useCartStore = create<CartState>()(
             products: Product;
           }>) {
             if (!row.products) continue;
-            mergedMap.set(row.product_id, {
-              product: row.products,
-              quantity: Math.min(row.quantity, row.products.stock ?? row.quantity),
-            });
-          }
-        }
+            const maxStock = row.products.stock ?? row.quantity;
+            const safeQty = Math.min(row.quantity, maxStock);
 
-        // Yerelde (giriş yapmadan önce) eklenen ürünler varsa birleştir ve DB'ye yaz
-        for (const local of localItems) {
-          const existing = mergedMap.get(local.product.id);
-          const maxStock = local.product.stock ?? local.quantity;
-          if (existing) {
-            const combinedQty = Math.min(existing.quantity + local.quantity, maxStock);
-            mergedMap.set(local.product.id, {
-              product: local.product,
-              quantity: combinedQty,
-            });
-            await supabase
-              .from('cart_items')
-              .update({ quantity: combinedQty })
-              .eq('user_id', user.id)
-              .eq('product_id', local.product.id);
-          } else {
-            const safeQty = Math.min(local.quantity, maxStock);
             if (safeQty > 0) {
-              mergedMap.set(local.product.id, {
-                product: local.product,
-                quantity: safeQty,
-              });
-              await supabase.from('cart_items').insert({
-                user_id: user.id,
-                product_id: local.product.id,
+              syncedItems.push({
+                product: row.products,
                 quantity: safeQty,
               });
             }
           }
         }
 
+        // Yereldeki eski sayıları üstüne eklemek yerine Supabase verisini doğrudan yaz
         set({
-          items: Array.from(mergedMap.values()),
+          items: syncedItems,
           syncing: false,
         });
       },

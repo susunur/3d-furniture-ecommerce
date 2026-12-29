@@ -1,32 +1,42 @@
-'use client';
+"use client";
 
-import React, { useEffect, useState, use } from 'react';
-import Link from 'next/link';
-import { supabase } from '@/lib/supabase';
-import { Product } from '@/types';
-import { useCartStore } from '@/store/useCartStore';
-import { ArrowLeft, ShoppingBag, Box, Check, Ruler, ShieldCheck, Truck } from 'lucide-react';
-import dynamic from 'next/dynamic';
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { supabase } from "@/lib/supabase";
+import { Product } from "@/types";
+import { useCartStore } from "@/store/useCartStore";
+import {
+  ArrowLeft,
+  ShoppingBag,
+  Box,
+  Check,
+  Ruler,
+  ShieldCheck,
+  Truck,
+} from "lucide-react";
+import dynamic from "next/dynamic";
 
-// 3D Görüntüleyici bileşenini SSR olmadan yükle (varsa kendi bileşen yolunu kullan)
-const ProductViewer3D = dynamic(() => import('@/components/3d/ProductViewer3D'), {
-  ssr: false,
-  loading: () => (
-    <div className="flex h-full min-h-[420px] w-full items-center justify-center rounded-2xl bg-[#F5F2ED] text-xs text-[#6E685F]">
-      3D Sahne Yükleniyor...
-    </div>
-  ),
-});
+// 3D Görüntüleyici bileşenini SSR olmadan yükle
+const ProductViewer3D = dynamic(
+  () => import("@/components/3d/ProductViewer3D"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full min-h-[420px] w-full items-center justify-center rounded-2xl bg-[#F5F2ED] text-xs text-[#6E685F]">
+        3D Sahne Yükleniyor...
+      </div>
+    ),
+  },
+);
 
-export default function ProductDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = use(params);
+export default function ProductDetailPage() {
+  const params = useParams<{ slug: string }>();
+  const slug = params?.slug;
+
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
-  const [viewMode, setViewMode] = useState<'3d' | 'image'>('3d');
+  const [viewMode, setViewMode] = useState<"3d" | "image">("3d");
   const [added, setAdded] = useState(false);
 
   const { addItem, openCart } = useCartStore();
@@ -35,15 +45,15 @@ export default function ProductDetailPage({
     async function fetchProduct() {
       setLoading(true);
       const { data, error } = await supabase
-        .from('products')
-        .select('*')
-        .eq('slug', slug)
+        .from("products")
+        .select("*")
+        .eq("slug", slug)
         .single();
 
       if (!error && data) {
         setProduct(data);
         if (!data.glb_model_url) {
-          setViewMode('image');
+          setViewMode("image");
         }
       }
       setLoading(false);
@@ -82,7 +92,9 @@ export default function ProductDetailPage({
   if (!product) {
     return (
       <main className="flex min-h-[70vh] flex-col items-center justify-center bg-[#FAF8F5] px-6 text-center">
-        <h1 className="text-xl font-semibold text-[#1C1B19]">Ürün Bulunamadı</h1>
+        <h1 className="text-xl font-semibold text-[#1C1B19]">
+          Ürün Bulunamadı
+        </h1>
         <p className="mt-2 text-xs text-[#6E685F]">
           Aradığınız ürün kaldırılmış veya bağlantısı değişmiş olabilir.
         </p>
@@ -119,22 +131,22 @@ export default function ProductDetailPage({
                 <div className="absolute top-4 left-4 z-20 flex items-center gap-1 rounded-full bg-white/90 p-1 shadow-xs backdrop-blur-xs">
                   <button
                     type="button"
-                    onClick={() => setViewMode('3d')}
+                    onClick={() => setViewMode("3d")}
                     className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                      viewMode === '3d'
-                        ? 'bg-[#1C1B19] text-[#FAF8F5]'
-                        : 'text-[#5C564E] hover:text-[#1C1B19]'
+                      viewMode === "3d"
+                        ? "bg-[#1C1B19] text-[#FAF8F5]"
+                        : "text-[#5C564E] hover:text-[#1C1B19]"
                     }`}
                   >
                     <Box className="h-3.5 w-3.5 text-[#D8B98A]" /> 3D İncele
                   </button>
                   <button
                     type="button"
-                    onClick={() => setViewMode('image')}
+                    onClick={() => setViewMode("image")}
                     className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                      viewMode === 'image'
-                        ? 'bg-[#1C1B19] text-[#FAF8F5]'
-                        : 'text-[#5C564E] hover:text-[#1C1B19]'
+                      viewMode === "image"
+                        ? "bg-[#1C1B19] text-[#FAF8F5]"
+                        : "text-[#5C564E] hover:text-[#1C1B19]"
                     }`}
                   >
                     Fotoğraf
@@ -142,11 +154,11 @@ export default function ProductDetailPage({
                 </div>
               )}
 
-              {viewMode === '3d' && product.glb_model_url ? (
+              {viewMode === "3d" && product.glb_model_url ? (
                 <ProductViewer3D modelUrl={product.glb_model_url} />
               ) : (
                 <img
-                  src={product.image_url}
+                  src={product.image_url || "/placeholder.png"}
                   alt={product.title}
                   className="h-full w-full object-contain p-8"
                 />
@@ -170,15 +182,15 @@ export default function ProductDetailPage({
                 {product.discount_price ? (
                   <>
                     <span className="text-2xl font-bold text-[#2E7D5B]">
-                      {product.discount_price.toLocaleString('tr-TR')} ₺
+                      {product.discount_price.toLocaleString("tr-TR")} ₺
                     </span>
                     <span className="text-sm text-[#9A9389] line-through">
-                      {product.price.toLocaleString('tr-TR')} ₺
+                      {product.price.toLocaleString("tr-TR")} ₺
                     </span>
                   </>
                 ) : (
                   <span className="text-2xl font-bold text-[#1C1B19]">
-                    {effectivePrice.toLocaleString('tr-TR')} ₺
+                    {effectivePrice.toLocaleString("tr-TR")} ₺
                   </span>
                 )}
               </div>
@@ -186,7 +198,7 @@ export default function ProductDetailPage({
               {/* Açıklama */}
               <p className="mt-5 text-sm leading-relaxed text-[#5C564E]">
                 {product.description ||
-                  'Modern çizgileri, yüksek kaliteli malzeme yapısı ve zamansız tasarımıyla yaşam alanlarınıza estetik ve konfor katar.'}
+                  "Modern çizgileri, yüksek kaliteli malzeme yapısı ve zamansız tasarımıyla yaşam alanlarınıza estetik ve konfor katar."}
               </p>
 
               {/* Ölçüler (Varsa) */}
@@ -198,21 +210,27 @@ export default function ProductDetailPage({
                   </div>
                   <div className="grid grid-cols-3 gap-3 text-center text-xs">
                     <div className="rounded-xl bg-[#FAF8F5] p-2.5">
-                      <span className="block text-[11px] text-[#8C857B]">Genişlik</span>
+                      <span className="block text-[11px] text-[#8C857B]">
+                        Genişlik
+                      </span>
                       <span className="mt-0.5 block font-bold text-[#1C1B19]">
-                        {product.dimensions.width ?? '-'} cm
+                        {product.dimensions.width ?? "-"} cm
                       </span>
                     </div>
                     <div className="rounded-xl bg-[#FAF8F5] p-2.5">
-                      <span className="block text-[11px] text-[#8C857B]">Yükseklik</span>
+                      <span className="block text-[11px] text-[#8C857B]">
+                        Yükseklik
+                      </span>
                       <span className="mt-0.5 block font-bold text-[#1C1B19]">
-                        {product.dimensions.height ?? '-'} cm
+                        {product.dimensions.height ?? "-"} cm
                       </span>
                     </div>
                     <div className="rounded-xl bg-[#FAF8F5] p-2.5">
-                      <span className="block text-[11px] text-[#8C857B]">Derinlik</span>
+                      <span className="block text-[11px] text-[#8C857B]">
+                        Derinlik
+                      </span>
                       <span className="mt-0.5 block font-bold text-[#1C1B19]">
-                        {product.dimensions.depth ?? '-'} cm
+                        {product.dimensions.depth ?? "-"} cm
                       </span>
                     </div>
                   </div>
