@@ -1,9 +1,6 @@
 # 🪑 Arvenhome — 3D Furniture E-Commerce
 
 ![Durum](https://img.shields.io/badge/Durum-Tamamland%C4%B1-brightgreen)
-![Next.js](https://img.shields.io/badge/Next.js-16-black)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)
-![Supabase](https://img.shields.io/badge/Supabase-Database%20%26%20Auth-3ECF8E)
 
 Kullanıcıların mobilya ürünlerini **3 boyutlu (`.glb`)** olarak inceleyebildiği, modern, tam işlevli ve **Supabase** destekli e-ticaret web uygulaması.
 
